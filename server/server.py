@@ -3,9 +3,13 @@ from fastapi import FastAPI, APIRouter
 from fastapi.responses import JSONResponse
 from routes.service import service
 from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
 
 server = FastAPI ()
 server.include_router (service, prefix='/api/service')
+load_dotenv ()
+
+PORT = os.getenv ('PORT')
 
 server.add_middleware (
     CORSMiddleware,
@@ -22,5 +26,5 @@ async def root ():
 if __name__ == '__main__':
     import uvicorn
     uvicorn.run ("server:server",
-                 host='localhost',
-                 port=3001)
+                 host='0.0.0.0',
+                 port=PORT)
