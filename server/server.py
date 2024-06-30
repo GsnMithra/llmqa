@@ -1,5 +1,4 @@
 import os
-import bcrypt
 from fastapi import FastAPI, APIRouter
 from fastapi.responses import JSONResponse
 from routes.service import service

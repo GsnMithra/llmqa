@@ -51,7 +51,7 @@ function App() {
         setLoading(true);
 
         axios
-            .post(`http://localhost:3001/api/service/question`, {
+            .post(`https://llmqa.onrender.com/api/service/question`, {
                 session: session,
                 question: search,
             })
@@ -81,7 +81,7 @@ function App() {
             formData.append("file", file);
 
             await axios
-                .post("http://localhost:3001/api/service/upload", formData)
+                .post("https://llmqa.onrender.com/api/service/upload", formData)
                 .then((response) => {
                     localStorage.setItem(
                         "session",
@@ -106,7 +106,7 @@ function App() {
 
         if (localSession !== "") {
             axios
-                .post(`http://localhost:3001/api/service/sessions/`, {
+                .post(`https://llmqa.onrender.com/api/service/sessions/`, {
                     session: localSession,
                 })
                 .then((response) => {
