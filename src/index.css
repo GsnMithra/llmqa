@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.input-with-rotating-border {
+    position: relative;
+}
+
+.input-with-rotating-border input {
+    position: relative;
+    z-index: 1;
+}
+
+.input-with-rotating-border::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border-radius: inherit;
+    background: linear-gradient(
+        90deg,
+        green 25%,
+        transparent 25%,
+        transparent 50%,
+        green 50%,
+        green 75%,
+        transparent 75%
+    );
+    background-size: 200% 200%;
+    z-index: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.input-with-rotating-border input:focus + ::before {
+    opacity: 1;
+    animation: rotate 2s linear infinite;
+}
+
+@keyframes rotate {
+    0% {
+        background-position: 0% 0%;
+    }
+    100% {
+        background-position: 100% 0%;
+    }
+}
