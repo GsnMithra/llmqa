@@ -2,7 +2,7 @@
 
 This project is a full-stack application that allows users to upload PDF documents, process them for text extraction, and then ask questions based on the content of the uploaded documents. The backend is built with FastAPI, while the frontend is developed using React.js. The application uses AWS S3 for document storage, and LangChain for text processing and retrieval.
 
-Demo video: [Click Here](https://streamable.com/g6ecgv)
+Demo video: [Click Here](https://streamable.com/2sywsq)
 
 ## Table of Contents
 - [Overview](#overview)
