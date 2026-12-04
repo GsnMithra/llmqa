@@ -1,178 +1,51 @@
-# AI-Driven Document QA System
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.svg">
+  <img alt="llmqa: ask questions about your PDFs." src=".github/readme/hero-light.svg">
+</picture>
 
-This project is a full-stack application that allows users to upload PDF documents, process them for text extraction, and then ask questions based on the content of the uploaded documents. The backend is built with FastAPI, while the frontend is developed using React.js. The application uses AWS S3 for document storage, and LangChain for text processing and retrieval.
+Upload a PDF and ask questions about it. Answers come from the document's own text. The backend is FastAPI with LangChain, the frontend is React with Vite, and uploads are kept in S3.
 
-## Table of Contents
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Setup Instructions](#setup-instructions)
-  - [Backend Setup](#backend-setup)
-  - [Frontend Setup](#frontend-setup)
-- [API Documentation](#api-documentation)
+## How it works
 
-## Overview
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/how-it-works-dark.svg">
+  <img alt="How llmqa works: a PDF is stored in S3, split into chunks, embedded into a FAISS index; a question is embedded, the three closest chunks are retrieved, and an OpenAI model answers from them." src=".github/readme/how-it-works-light.svg">
+</picture>
 
-The application allows users to:
-1. Upload PDF documents.
-2. Store these documents in AWS S3.
-3. Extract and process the text from these documents.
-4. Ask questions based on the content of the documents.
-5. Retrieve answers using an AI-driven QA system.
+1. **Store:** `POST /api/service/upload` takes a PDF, gives it a new session id and saves it to S3 as `<session>.pdf`.
+2. **Split:** PyMuPDF reads the text and LangChain cuts it into 1,000-character chunks with 200 characters of overlap.
+3. **Embed:** OpenAI embeddings of the chunks go into a FAISS index held in memory for that session.
+4. **Ask:** `POST /api/service/question` embeds the question, pulls the 3 closest chunks and has an OpenAI model answer from them in a RetrievalQA chain.
+5. **History:** each question and answer is kept with the session, and `DELETE /api/service/delete?session=<id>` drops the session, its index and its S3 object.
 
-## Architecture
+## Run it
 
-- **Frontend**: Built with React.js.
-- **Backend**: Built with FastAPI.
-- **Storage**: AWS S3 for storing PDF files.
-- **Text Processing**: LangChain for text splitting and retrieval.
-- **Database**: Chroma for storing and retrieving document vectors.
-- **LLM**: OpenAI for generating responses.
+Backend (`server/`):
 
-## Setup Instructions
+```bash
+cd server
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env    # OPENAI_API_KEY, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, S3_BUCKET_NAME, AWS_REGION
+PORT=8000 python server.py
+```
 
-### Backend Setup
+Frontend (repo root):
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/gsnmithra/llmqa.git
-   cd llmqa
-   ```
+```bash
+npm install
+npm run dev
+```
 
-2. **Create and activate a virtual environment**:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate   # On Windows use `venv\Scripts\activate`
-   ```
+`src/App.jsx` calls the deployed backend at `https://llmqa.onrender.com`. Point those URLs at `http://localhost:8000` to use your own.
 
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+## API
 
-4. **Set up environment variables**:
-   Create a `.env` file in the backend directory with the following content:
-   ```env
-   AWS_ACCESS_KEY_ID=your_aws_access_key_id
-   AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
-   AWS_REGION=your_aws_region
-   S3_BUCKET_NAME=your_s3_bucket_name
-   ```
+All routes are under `/api/service`.
 
-5. **Run the FastAPI application**:
-   ```bash
-   python server/server.py
-   ```
-
-### Frontend Setup
-
-1. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-2. **Run the React application**:
-   ```bash
-   npm run dev
-   ```
-
-## API Documentation
-
-### POST /upload
-
-Upload a PDF document.
-
-- **Request**:
-  - Method: POST
-  - URL: `/upload`
-  - Headers: `Content-Type: multipart/form-data`
-  - Body: `file` (UploadFile)
-
-- **Response**:
-  - Status: 200
-  - Body: 
-    ```json
-    {
-      "message": "File uploaded successfully",
-      "session": "session_id"
-    }
-    ```
-
-### POST /question
-
-Ask a question based on the uploaded document.
-
-- **Request**:
-  - Method: POST
-  - URL: `/question`
-  - Headers: `Content-Type: application/json`
-  - Body:
-    ```json
-    {
-      "session": "session_id",
-      "question": "Your question here"
-    }
-    ```
-
-- **Response**:
-  - Status: 200
-  - Body: 
-    ```json
-    {
-      "session": [
-        {
-          "question": "Your question here",
-          "answer": "Answer from the AI"
-        }
-      ],
-      "llm_response": "Answer from the AI"
-    }
-    ```
-
-### POST /sessions
-
-Retrieve session context.
-
-- **Request**:
-  - Method: POST
-  - URL: `/sessions`
-  - Headers: `Content-Type: application/json`
-  - Body:
-    ```json
-    {
-      "session": "session_id"
-    }
-    ```
-
-- **Response**:
-  - Status: 200
-  - Body: 
-    ```json
-    {
-      "session": [
-        {
-          "question": "Previous question",
-          "answer": "Previous answer"
-        },
-        ...
-      ]
-    }
-    ```
-
-### DELETE /delete
-
-Delete a session and its associated data.
-
-- **Request**:
-  - Method: DELETE
-  - URL: `/delete`
-  - Headers: `Content-Type: application/json`
-  - Body: `session` (string)
-
-- **Response**:
-  - Status: 200
-  - Body: 
-    ```json
-    {
-      "message": "Session deleted successfully"
-    }
-    ```
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/upload` | `file` (multipart, PDF only) | `{"message", "session"}` |
+| POST | `/question` | `{"session", "question"}` | the session's question and answer history, and `llm_response` |
+| POST | `/sessions` | `{"session"}` | the session's question and answer history |
+| DELETE | `/delete?session=<id>` | none | removes the session, its index and the PDF from S3 |
